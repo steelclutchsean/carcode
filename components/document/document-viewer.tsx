@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Sparkles, Brain, Target, Trophy, Download, ArrowLeft } from 'lucide-react';
+import { FileText, Sparkles, Brain, Target, Trophy, Download, ArrowLeft, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { formatDate, formatFileSize } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
 import type { Document, GeneratedContent } from '@/lib/db/schema';
 import { QuizView } from './quiz-view';
+import { toast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 interface DocumentViewerProps {
   document: Document;
@@ -22,9 +24,11 @@ interface DocumentViewerProps {
 type TabType = 'summary' | 'insights' | 'takeaways' | 'quiz';
 
 export function DocumentViewer({ document, content, userId }: DocumentViewerProps) {
+  const router = useRouter();
   // Find first available tab
   const availableTabs = Object.keys(content).filter((key) => content[key as TabType]);
   const [activeTab, setActiveTab] = useState<TabType>((availableTabs[0] as TabType) || 'summary');
+  const [regeneratingType, setRegeneratingType] = useState<TabType | null>(null);
 
   const tabs = [
     { id: 'summary' as TabType, label: 'Summary', icon: Sparkles, available: !!content.summary },
@@ -32,6 +36,38 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
     { id: 'takeaways' as TabType, label: 'Takeaways', icon: Target, available: !!content.takeaways },
     { id: 'quiz' as TabType, label: 'Quiz', icon: Trophy, available: !!content.quiz },
   ];
+
+  const regenerateContent = async (type: TabType) => {
+    setRegeneratingType(type);
+    try {
+      const response = await fetch(`/api/documents/${document.id}/regenerate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contentType: type }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to regenerate content');
+      }
+
+      toast({
+        variant: 'success',
+        title: 'Content regenerated',
+        description: `Your ${type} has been successfully regenerated.`,
+      });
+
+      router.refresh();
+    } catch (error) {
+      console.error('Regenerate error:', error);
+      toast({
+        variant: 'error',
+        title: 'Regeneration failed',
+        description: 'Could not regenerate content. Please try again.',
+      });
+    } finally {
+      setRegeneratingType(null);
+    }
+  };
 
   const downloadContent = (type: TabType) => {
     const contentData = content[type];
@@ -138,13 +174,23 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-2xl font-bold">Document Summary</h2>
-                <button
-                  onClick={() => downloadContent('summary')}
-                  className="glass-button text-sm"
-                >
-                  <Download className="w-4 h-4 inline mr-2" />
-                  Download
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => regenerateContent('summary')}
+                    disabled={regeneratingType !== null}
+                    className="glass-button text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <RefreshCw className={`w-4 h-4 inline mr-2 ${regeneratingType === 'summary' ? 'animate-spin' : ''}`} />
+                    {regeneratingType === 'summary' ? 'Regenerating...' : 'Regenerate'}
+                  </button>
+                  <button
+                    onClick={() => downloadContent('summary')}
+                    className="glass-button text-sm"
+                  >
+                    <Download className="w-4 h-4 inline mr-2" />
+                    Download
+                  </button>
+                </div>
               </div>
               <div className="markdown-content">
                 <ReactMarkdown>{(content.summary.content as any).content}</ReactMarkdown>
@@ -157,13 +203,23 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-2xl font-bold">Key Insights</h2>
-                <button
-                  onClick={() => downloadContent('insights')}
-                  className="glass-button text-sm"
-                >
-                  <Download className="w-4 h-4 inline mr-2" />
-                  Download
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => regenerateContent('insights')}
+                    disabled={regeneratingType !== null}
+                    className="glass-button text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <RefreshCw className={`w-4 h-4 inline mr-2 ${regeneratingType === 'insights' ? 'animate-spin' : ''}`} />
+                    {regeneratingType === 'insights' ? 'Regenerating...' : 'Regenerate'}
+                  </button>
+                  <button
+                    onClick={() => downloadContent('insights')}
+                    className="glass-button text-sm"
+                  >
+                    <Download className="w-4 h-4 inline mr-2" />
+                    Download
+                  </button>
+                </div>
               </div>
               <div className="space-y-4">
                 {((content.insights.content as any).insights as Array<any>).map((insight, idx) => (
@@ -193,13 +249,23 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-2xl font-bold">Main Takeaways</h2>
-                <button
-                  onClick={() => downloadContent('takeaways')}
-                  className="glass-button text-sm"
-                >
-                  <Download className="w-4 h-4 inline mr-2" />
-                  Download
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => regenerateContent('takeaways')}
+                    disabled={regeneratingType !== null}
+                    className="glass-button text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <RefreshCw className={`w-4 h-4 inline mr-2 ${regeneratingType === 'takeaways' ? 'animate-spin' : ''}`} />
+                    {regeneratingType === 'takeaways' ? 'Regenerating...' : 'Regenerate'}
+                  </button>
+                  <button
+                    onClick={() => downloadContent('takeaways')}
+                    className="glass-button text-sm"
+                  >
+                    <Download className="w-4 h-4 inline mr-2" />
+                    Download
+                  </button>
+                </div>
               </div>
               <div className="space-y-3">
                 {((content.takeaways.content as any).takeaways as string[]).map((takeaway, idx) => (
@@ -216,11 +282,24 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
 
           {/* Quiz Tab */}
           {activeTab === 'quiz' && content.quiz && (
-            <QuizView
-              questions={(content.quiz.content as any).questions}
-              userId={userId}
-              contentId={content.quiz.id}
-            />
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold">Quiz</h2>
+                <button
+                  onClick={() => regenerateContent('quiz')}
+                  disabled={regeneratingType !== null}
+                  className="glass-button text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <RefreshCw className={`w-4 h-4 inline mr-2 ${regeneratingType === 'quiz' ? 'animate-spin' : ''}`} />
+                  {regeneratingType === 'quiz' ? 'Regenerating...' : 'Regenerate Quiz'}
+                </button>
+              </div>
+              <QuizView
+                questions={(content.quiz.content as any).questions}
+                userId={userId}
+                contentId={content.quiz.id}
+              />
+            </div>
           )}
         </div>
       </div>
