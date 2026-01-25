@@ -8,16 +8,23 @@ import { FileQuestion } from 'lucide-react';
 
 interface DocumentsSectionProps {
   documents: Document[];
+  favoriteDocumentIds?: Set<string>;
 }
 
-export function DocumentsSection({ documents }: DocumentsSectionProps) {
+export function DocumentsSection({ documents, favoriteDocumentIds = new Set() }: DocumentsSectionProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [fileTypeFilter, setFileTypeFilter] = useState<FileTypeFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('date-desc');
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
 
   // Filter and sort documents
   const filteredDocuments = useMemo(() => {
     let filtered = [...documents];
+
+    // Favorites filter
+    if (showFavoritesOnly) {
+      filtered = filtered.filter((doc) => favoriteDocumentIds.has(doc.id));
+    }
 
     // Search filter
     if (searchQuery.trim()) {
@@ -49,7 +56,7 @@ export function DocumentsSection({ documents }: DocumentsSectionProps) {
     });
 
     return filtered;
-  }, [documents, searchQuery, fileTypeFilter, sortBy]);
+  }, [documents, searchQuery, fileTypeFilter, sortBy, showFavoritesOnly, favoriteDocumentIds]);
 
   return (
     <div className="space-y-6">
@@ -60,6 +67,8 @@ export function DocumentsSection({ documents }: DocumentsSectionProps) {
         onFileTypeChange={setFileTypeFilter}
         sortBy={sortBy}
         onSortChange={setSortBy}
+        showFavoritesOnly={showFavoritesOnly}
+        onShowFavoritesOnlyChange={setShowFavoritesOnly}
         totalCount={documents.length}
         filteredCount={filteredDocuments.length}
       />
@@ -71,13 +80,13 @@ export function DocumentsSection({ documents }: DocumentsSectionProps) {
           </div>
           <h3 className="text-xl font-semibold mb-2">No documents found</h3>
           <p className="text-foreground/60">
-            {searchQuery || fileTypeFilter !== 'all'
+            {searchQuery || fileTypeFilter !== 'all' || showFavoritesOnly
               ? 'Try adjusting your search or filters'
               : 'No documents match your criteria'}
           </p>
         </div>
       ) : (
-        <DocumentGrid documents={filteredDocuments} />
+        <DocumentGrid documents={filteredDocuments} favoriteDocumentIds={favoriteDocumentIds} />
       )}
     </div>
   );

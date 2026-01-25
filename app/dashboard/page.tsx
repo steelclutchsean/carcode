@@ -1,7 +1,7 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import { db } from '@/lib/db';
-import { documents } from '@/lib/db/schema';
+import { documents, favorites } from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { UploadButton } from '@/components/dashboard/upload-button';
@@ -20,6 +20,16 @@ export default async function DashboardPage() {
     orderBy: [desc(documents.uploadedAt)],
     limit: 50,
   });
+
+  // Fetch user's favorites
+  const userFavorites = await db.query.favorites.findMany({
+    where: eq(favorites.userId, session.user.id!),
+    columns: {
+      documentId: true,
+    },
+  });
+
+  const favoriteDocumentIds = new Set(userFavorites.map((fav) => fav.documentId));
 
   return (
     <div className="min-h-screen">
@@ -73,7 +83,7 @@ export default async function DashboardPage() {
                 <UploadButton variant="large" />
               </div>
             ) : (
-              <DocumentsSection documents={userDocuments} />
+              <DocumentsSection documents={userDocuments} favoriteDocumentIds={favoriteDocumentIds} />
             )}
           </div>
         </div>

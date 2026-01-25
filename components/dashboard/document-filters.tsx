@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, Filter, X } from 'lucide-react';
+import { Search, Filter, X, Star } from 'lucide-react';
 import { useState } from 'react';
 
 export type SortOption = 'date-desc' | 'date-asc' | 'title-asc' | 'title-desc';
@@ -13,6 +13,8 @@ interface DocumentFiltersProps {
   onFileTypeChange: (type: FileTypeFilter) => void;
   sortBy: SortOption;
   onSortChange: (sort: SortOption) => void;
+  showFavoritesOnly?: boolean;
+  onShowFavoritesOnlyChange?: (show: boolean) => void;
   totalCount: number;
   filteredCount: number;
 }
@@ -24,6 +26,8 @@ export function DocumentFilters({
   onFileTypeChange,
   sortBy,
   onSortChange,
+  showFavoritesOnly = false,
+  onShowFavoritesOnlyChange,
   totalCount,
   filteredCount,
 }: DocumentFiltersProps) {
@@ -51,6 +55,19 @@ export function DocumentFilters({
             </button>
           )}
         </div>
+
+        {onShowFavoritesOnlyChange && (
+          <button
+            onClick={() => onShowFavoritesOnlyChange(!showFavoritesOnly)}
+            className={`glass-button px-4 py-3 flex items-center gap-2 ${
+              showFavoritesOnly ? 'bg-yellow-500/20 text-yellow-600' : ''
+            }`}
+            title={showFavoritesOnly ? 'Show all documents' : 'Show favorites only'}
+          >
+            <Star className={`w-5 h-5 ${showFavoritesOnly ? 'fill-current' : ''}`} />
+            Favorites
+          </button>
+        )}
 
         <button
           onClick={() => setShowFilters(!showFilters)}
@@ -107,11 +124,12 @@ export function DocumentFilters({
           <div className="pt-4 border-t border-white/10">
             <p className="text-sm text-foreground/60">
               Showing {filteredCount} of {totalCount} document{totalCount !== 1 ? 's' : ''}
-              {(searchQuery || fileTypeFilter !== 'all') && (
+              {(searchQuery || fileTypeFilter !== 'all' || showFavoritesOnly) && (
                 <button
                   onClick={() => {
                     onSearchChange('');
                     onFileTypeChange('all');
+                    onShowFavoritesOnlyChange?.(false);
                   }}
                   className="ml-2 text-primary hover:underline"
                 >

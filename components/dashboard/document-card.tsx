@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { FileText, Calendar, FileType, Trash2, MoreVertical, Edit } from 'lucide-react';
+import { FileText, Calendar, FileType, Trash2, MoreVertical, Edit, Star } from 'lucide-react';
 import { formatDate, formatFileSize } from '@/lib/utils';
 import type { Document } from '@/lib/db/schema';
 import { toast } from '@/hooks/use-toast';
@@ -10,14 +10,17 @@ import { useRouter } from 'next/navigation';
 
 interface DocumentCardProps {
   document: Document;
+  isFavorited?: boolean;
 }
 
-export function DocumentCard({ document: doc }: DocumentCardProps) {
+export function DocumentCard({ document: doc, isFavorited: initialIsFavorited = false }: DocumentCardProps) {
   const [showMenu, setShowMenu] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showRenameModal, setShowRenameModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
+  const [isFavorited, setIsFavorited] = useState(initialIsFavorited);
+  const [isFavoriteLoading, setIsFavoriteLoading] = useState(false);
   const [newTitle, setNewTitle] = useState(doc.title);
   const router = useRouter();
 
@@ -96,8 +99,60 @@ export function DocumentCard({ document: doc }: DocumentCardProps) {
     }
   };
 
+  const handleFavoriteToggle = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    setIsFavoriteLoading(true);
+    try {
+      const method = isFavorited ? 'DELETE' : 'POST';
+      const response = await fetch(`/api/favorites/${doc.id}`, {
+        method,
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update favorite');
+      }
+
+      setIsFavorited(!isFavorited);
+
+      toast({
+        variant: 'success',
+        title: isFavorited ? 'Removed from favorites' : 'Added to favorites!',
+        description: isFavorited
+          ? 'Document removed from your favorites'
+          : 'Document saved to your favorites',
+      });
+
+      router.refresh();
+    } catch (error) {
+      console.error('Favorite error:', error);
+      toast({
+        variant: 'error',
+        title: 'Action failed',
+        description: 'Could not update favorites. Please try again.',
+      });
+    } finally {
+      setIsFavoriteLoading(false);
+    }
+  };
+
   return (
     <div className="glass-card p-6 hover:shadow-2xl transition-all group relative">
+      {/* Favorite Button */}
+      <button
+        onClick={handleFavoriteToggle}
+        disabled={isFavoriteLoading}
+        className={`absolute top-4 right-14 w-8 h-8 rounded-lg glass-button transition-all flex items-center justify-center ${
+          isFavorited
+            ? 'opacity-100 text-yellow-600'
+            : 'opacity-0 group-hover:opacity-100'
+        } disabled:opacity-50 disabled:cursor-not-allowed`}
+        title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+      >
+        <Star className={`w-4 h-4 ${isFavorited ? 'fill-current' : ''}`} />
+      </button>
+
       {/* Menu Button */}
       <button
         onClick={(e) => {
