@@ -1,10 +1,16 @@
 'use client';
 
-import { Search, Filter, X, Star } from 'lucide-react';
-import { useState } from 'react';
+import { Search, Filter, X, Star, Tag } from 'lucide-react';
+import { useState, useEffect } from 'react';
 
 export type SortOption = 'date-desc' | 'date-asc' | 'title-asc' | 'title-desc';
 export type FileTypeFilter = 'all' | 'pdf' | 'epub' | 'docx' | 'txt';
+
+interface TagData {
+  id: string;
+  name: string;
+  color: string;
+}
 
 interface DocumentFiltersProps {
   searchQuery: string;
@@ -15,6 +21,8 @@ interface DocumentFiltersProps {
   onSortChange: (sort: SortOption) => void;
   showFavoritesOnly?: boolean;
   onShowFavoritesOnlyChange?: (show: boolean) => void;
+  selectedTagIds?: string[];
+  onSelectedTagIdsChange?: (tagIds: string[]) => void;
   totalCount: number;
   filteredCount: number;
 }
@@ -28,10 +36,41 @@ export function DocumentFilters({
   onSortChange,
   showFavoritesOnly = false,
   onShowFavoritesOnlyChange,
+  selectedTagIds = [],
+  onSelectedTagIdsChange,
   totalCount,
   filteredCount,
 }: DocumentFiltersProps) {
   const [showFilters, setShowFilters] = useState(false);
+  const [availableTags, setAvailableTags] = useState<TagData[]>([]);
+
+  useEffect(() => {
+    if (onSelectedTagIdsChange) {
+      fetchTags();
+    }
+  }, []);
+
+  const fetchTags = async () => {
+    try {
+      const response = await fetch('/api/tags');
+      if (!response.ok) throw new Error('Failed to fetch tags');
+
+      const data = await response.json();
+      setAvailableTags(data.tags);
+    } catch (error) {
+      console.error('Fetch tags error:', error);
+    }
+  };
+
+  const toggleTag = (tagId: string) => {
+    if (!onSelectedTagIdsChange) return;
+
+    if (selectedTagIds.includes(tagId)) {
+      onSelectedTagIdsChange(selectedTagIds.filter((id) => id !== tagId));
+    } else {
+      onSelectedTagIdsChange([...selectedTagIds, tagId]);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -120,16 +159,46 @@ export function DocumentFilters({
             </div>
           </div>
 
+          {/* Tags Filter */}
+          {onSelectedTagIdsChange && availableTags.length > 0 && (
+            <div>
+              <label className="block text-sm font-semibold mb-3">Filter by Tags</label>
+              <div className="flex flex-wrap gap-2">
+                {availableTags.map((tag) => (
+                  <button
+                    key={tag.id}
+                    onClick={() => toggleTag(tag.id)}
+                    className={`px-3 py-2 rounded-lg font-medium transition-all flex items-center gap-2 ${
+                      selectedTagIds.includes(tag.id)
+                        ? 'bg-primary/20 text-primary border-2'
+                        : 'glass-button text-foreground/70 hover:text-foreground'
+                    }`}
+                    style={{
+                      borderColor: selectedTagIds.includes(tag.id) ? tag.color : undefined,
+                    }}
+                  >
+                    <div
+                      className="w-3 h-3 rounded-full"
+                      style={{ backgroundColor: tag.color }}
+                    />
+                    {tag.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Results Count */}
           <div className="pt-4 border-t border-white/10">
             <p className="text-sm text-foreground/60">
               Showing {filteredCount} of {totalCount} document{totalCount !== 1 ? 's' : ''}
-              {(searchQuery || fileTypeFilter !== 'all' || showFavoritesOnly) && (
+              {(searchQuery || fileTypeFilter !== 'all' || showFavoritesOnly || selectedTagIds.length > 0) && (
                 <button
                   onClick={() => {
                     onSearchChange('');
                     onFileTypeChange('all');
                     onShowFavoritesOnlyChange?.(false);
+                    onSelectedTagIdsChange?.([]);
                   }}
                   className="ml-2 text-primary hover:underline"
                 >

@@ -7,6 +7,7 @@ import { formatDate, formatFileSize } from '@/lib/utils';
 import type { Document } from '@/lib/db/schema';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { DocumentTags } from '@/components/tags/document-tags';
 
 interface DocumentCardProps {
   document: Document;
@@ -294,6 +295,11 @@ export function DocumentCard({ document: doc, isFavorited: initialIsFavorited = 
                 <Calendar className="w-4 h-4" />
                 <span>{formatDate(doc.uploadedAt)}</span>
               </div>
+            </div>
+
+            {/* Tags */}
+            <div className="mt-3">
+              <DocumentTags documentId={doc.id} />
             </div>
           </div>
         </div>

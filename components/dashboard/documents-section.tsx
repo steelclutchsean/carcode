@@ -9,13 +9,19 @@ import { FileQuestion } from 'lucide-react';
 interface DocumentsSectionProps {
   documents: Document[];
   favoriteDocumentIds?: Set<string>;
+  documentTagsMap?: Map<string, string[]>; // documentId -> tagIds
 }
 
-export function DocumentsSection({ documents, favoriteDocumentIds = new Set() }: DocumentsSectionProps) {
+export function DocumentsSection({
+  documents,
+  favoriteDocumentIds = new Set(),
+  documentTagsMap = new Map(),
+}: DocumentsSectionProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [fileTypeFilter, setFileTypeFilter] = useState<FileTypeFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('date-desc');
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
 
   // Filter and sort documents
   const filteredDocuments = useMemo(() => {
@@ -39,6 +45,14 @@ export function DocumentsSection({ documents, favoriteDocumentIds = new Set() }:
       filtered = filtered.filter((doc) => doc.fileType === fileTypeFilter);
     }
 
+    // Tag filter - document must have ALL selected tags
+    if (selectedTagIds.length > 0) {
+      filtered = filtered.filter((doc) => {
+        const docTags = documentTagsMap.get(doc.id) || [];
+        return selectedTagIds.every((tagId) => docTags.includes(tagId));
+      });
+    }
+
     // Sort
     filtered.sort((a, b) => {
       switch (sortBy) {
@@ -56,7 +70,7 @@ export function DocumentsSection({ documents, favoriteDocumentIds = new Set() }:
     });
 
     return filtered;
-  }, [documents, searchQuery, fileTypeFilter, sortBy, showFavoritesOnly, favoriteDocumentIds]);
+  }, [documents, searchQuery, fileTypeFilter, sortBy, showFavoritesOnly, favoriteDocumentIds, selectedTagIds, documentTagsMap]);
 
   return (
     <div className="space-y-6">
@@ -69,6 +83,8 @@ export function DocumentsSection({ documents, favoriteDocumentIds = new Set() }:
         onSortChange={setSortBy}
         showFavoritesOnly={showFavoritesOnly}
         onShowFavoritesOnlyChange={setShowFavoritesOnly}
+        selectedTagIds={selectedTagIds}
+        onSelectedTagIdsChange={setSelectedTagIds}
         totalCount={documents.length}
         filteredCount={filteredDocuments.length}
       />
@@ -80,7 +96,7 @@ export function DocumentsSection({ documents, favoriteDocumentIds = new Set() }:
           </div>
           <h3 className="text-xl font-semibold mb-2">No documents found</h3>
           <p className="text-foreground/60">
-            {searchQuery || fileTypeFilter !== 'all' || showFavoritesOnly
+            {searchQuery || fileTypeFilter !== 'all' || showFavoritesOnly || selectedTagIds.length > 0
               ? 'Try adjusting your search or filters'
               : 'No documents match your criteria'}
           </p>

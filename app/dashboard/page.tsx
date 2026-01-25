@@ -1,8 +1,8 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import { db } from '@/lib/db';
-import { documents, favorites } from '@/lib/db/schema';
-import { eq, desc } from 'drizzle-orm';
+import { documents, favorites, documentTags } from '@/lib/db/schema';
+import { eq, desc, inArray } from 'drizzle-orm';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { UploadButton } from '@/components/dashboard/upload-button';
 import { DocumentsSection } from '@/components/dashboard/documents-section';
@@ -31,6 +31,22 @@ export default async function DashboardPage() {
   });
 
   const favoriteDocumentIds = new Set(userFavorites.map((fav) => fav.documentId));
+
+  // Fetch document tags
+  const documentIds = userDocuments.map((doc) => doc.id);
+  const docTags =
+    documentIds.length > 0
+      ? await db.query.documentTags.findMany({
+          where: inArray(documentTags.documentId, documentIds),
+        })
+      : [];
+
+  // Build document-tags mapping
+  const documentTagsMap = new Map<string, string[]>();
+  for (const dt of docTags) {
+    const existing = documentTagsMap.get(dt.documentId) || [];
+    documentTagsMap.set(dt.documentId, [...existing, dt.tagId]);
+  }
 
   return (
     <div className="min-h-screen">
@@ -87,7 +103,11 @@ export default async function DashboardPage() {
                 <UploadButton variant="large" />
               </div>
             ) : (
-              <DocumentsSection documents={userDocuments} favoriteDocumentIds={favoriteDocumentIds} />
+              <DocumentsSection
+                documents={userDocuments}
+                favoriteDocumentIds={favoriteDocumentIds}
+                documentTagsMap={documentTagsMap}
+              />
             )}
           </div>
         </div>
