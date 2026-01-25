@@ -10,6 +10,7 @@ import { QuizView } from './quiz-view';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { exportSummaryToPDF, exportInsightsToPDF, exportTakeawaysToPDF, exportQuizToPDF } from '@/lib/utils/pdf-export';
+import { exportSummaryToHTML, exportInsightsToHTML, exportTakeawaysToHTML, exportQuizToHTML, downloadHTML } from '@/lib/utils/html-export';
 
 interface DocumentViewerProps {
   document: Document;
@@ -141,6 +142,45 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
         variant: 'error',
         title: 'Export failed',
         description: 'Could not export to PDF. Please try again.',
+      });
+    }
+  };
+
+  const exportToHTML = (type: TabType) => {
+    const contentData = content[type];
+    if (!contentData) return;
+
+    try {
+      let html = '';
+      let filename = '';
+
+      if (type === 'summary') {
+        html = exportSummaryToHTML(document.title, (contentData.content as any).content);
+        filename = `${document.title}-summary.html`;
+      } else if (type === 'insights') {
+        html = exportInsightsToHTML(document.title, (contentData.content as any).insights);
+        filename = `${document.title}-insights.html`;
+      } else if (type === 'takeaways') {
+        html = exportTakeawaysToHTML(document.title, (contentData.content as any).takeaways);
+        filename = `${document.title}-takeaways.html`;
+      } else if (type === 'quiz') {
+        html = exportQuizToHTML(document.title, (contentData.content as any).questions);
+        filename = `${document.title}-quiz.html`;
+      }
+
+      downloadHTML(html, filename);
+
+      toast({
+        variant: 'success',
+        title: 'HTML exported',
+        description: 'Your HTML file has been downloaded successfully.',
+      });
+    } catch (error) {
+      console.error('HTML export error:', error);
+      toast({
+        variant: 'error',
+        title: 'Export failed',
+        description: 'Could not export to HTML. Please try again.',
       });
     }
   };
