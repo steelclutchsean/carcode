@@ -15,8 +15,54 @@ interface DocumentCardProps {
 export function DocumentCard({ document: doc }: DocumentCardProps) {
   const [showMenu, setShowMenu] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showRenameModal, setShowRenameModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [newTitle, setNewTitle] = useState(doc.title);
   const router = useRouter();
+
+  const handleRename = async () => {
+    if (!newTitle.trim()) {
+      toast({
+        variant: 'error',
+        title: 'Invalid title',
+        description: 'Document title cannot be empty.',
+      });
+      return;
+    }
+
+    setIsRenaming(true);
+    try {
+      const response = await fetch(`/api/documents/${doc.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: newTitle.trim() }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to rename');
+      }
+
+      toast({
+        variant: 'success',
+        title: 'Document renamed',
+        description: 'Your document has been successfully renamed.',
+      });
+
+      router.refresh();
+    } catch (error) {
+      console.error('Rename error:', error);
+      toast({
+        variant: 'error',
+        title: 'Rename failed',
+        description: 'Could not rename the document. Please try again.',
+      });
+    } finally {
+      setIsRenaming(false);
+      setShowRenameModal(false);
+      setShowMenu(false);
+    }
+  };
 
   const handleDelete = async () => {
     setIsDeleting(true);
@@ -73,6 +119,16 @@ export function DocumentCard({ document: doc }: DocumentCardProps) {
           <div className="absolute top-12 right-4 z-50 glass-card p-2 min-w-[150px] shadow-xl">
             <button
               onClick={() => {
+                setShowRenameModal(true);
+                setShowMenu(false);
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-primary/10 text-foreground transition-colors text-sm"
+            >
+              <Edit className="w-4 h-4" />
+              Rename
+            </button>
+            <button
+              onClick={() => {
                 setShowDeleteConfirm(true);
                 setShowMenu(false);
               }}
@@ -83,6 +139,49 @@ export function DocumentCard({ document: doc }: DocumentCardProps) {
             </button>
           </div>
         </>
+      )}
+
+      {/* Rename Modal */}
+      {showRenameModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="glass-card p-6 max-w-md w-full space-y-4 animate-fade-in">
+            <h3 className="text-xl font-bold">Rename Document</h3>
+            <div>
+              <label className="block text-sm font-semibold mb-2">New Title</label>
+              <input
+                type="text"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleRename();
+                  if (e.key === 'Escape') setShowRenameModal(false);
+                }}
+                className="w-full px-4 py-3 glass-card border-0 focus:ring-2 focus:ring-primary/50 transition-all"
+                placeholder="Enter document title"
+                autoFocus
+              />
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setShowRenameModal(false);
+                  setNewTitle(doc.title);
+                }}
+                disabled={isRenaming}
+                className="flex-1 glass-button text-foreground/70 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleRename}
+                disabled={isRenaming || !newTitle.trim()}
+                className="flex-1 glass-button bg-gradient-to-r from-primary to-glass-400 text-white disabled:opacity-50"
+              >
+                {isRenaming ? 'Renaming...' : 'Rename'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Delete Confirmation Modal */}

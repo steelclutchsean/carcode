@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Sparkles, Brain, Target, Trophy, Download, ArrowLeft, RefreshCw } from 'lucide-react';
+import { FileText, Sparkles, Brain, Target, Trophy, Download, ArrowLeft, RefreshCw, Edit2, Check, X } from 'lucide-react';
 import Link from 'next/link';
 import { formatDate, formatFileSize } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
@@ -29,6 +29,9 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
   const availableTabs = Object.keys(content).filter((key) => content[key as TabType]);
   const [activeTab, setActiveTab] = useState<TabType>((availableTabs[0] as TabType) || 'summary');
   const [regeneratingType, setRegeneratingType] = useState<TabType | null>(null);
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [newTitle, setNewTitle] = useState(document.title);
+  const [isRenamingTitle, setIsRenamingTitle] = useState(false);
 
   const tabs = [
     { id: 'summary' as TabType, label: 'Summary', icon: Sparkles, available: !!content.summary },
@@ -36,6 +39,48 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
     { id: 'takeaways' as TabType, label: 'Takeaways', icon: Target, available: !!content.takeaways },
     { id: 'quiz' as TabType, label: 'Quiz', icon: Trophy, available: !!content.quiz },
   ];
+
+  const handleRenameDocument = async () => {
+    if (!newTitle.trim()) {
+      toast({
+        variant: 'error',
+        title: 'Invalid title',
+        description: 'Document title cannot be empty.',
+      });
+      return;
+    }
+
+    setIsRenamingTitle(true);
+    try {
+      const response = await fetch(`/api/documents/${document.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: newTitle.trim() }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to rename');
+      }
+
+      toast({
+        variant: 'success',
+        title: 'Document renamed',
+        description: 'Your document has been successfully renamed.',
+      });
+
+      setIsEditingTitle(false);
+      router.refresh();
+    } catch (error) {
+      console.error('Rename error:', error);
+      toast({
+        variant: 'error',
+        title: 'Rename failed',
+        description: 'Could not rename the document. Please try again.',
+      });
+    } finally {
+      setIsRenamingTitle(false);
+    }
+  };
 
   const regenerateContent = async (type: TabType) => {
     setRegeneratingType(type);
@@ -126,7 +171,53 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
             <FileText className="w-8 h-8 text-primary" />
           </div>
           <div className="flex-1">
-            <h1 className="text-3xl font-bold mb-3">{document.title}</h1>
+            {isEditingTitle ? (
+              <div className="flex items-center gap-2 mb-3">
+                <input
+                  type="text"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleRenameDocument();
+                    if (e.key === 'Escape') {
+                      setIsEditingTitle(false);
+                      setNewTitle(document.title);
+                    }
+                  }}
+                  className="flex-1 px-3 py-2 text-2xl font-bold glass-card border-0 focus:ring-2 focus:ring-primary/50 transition-all"
+                  autoFocus
+                  disabled={isRenamingTitle}
+                />
+                <button
+                  onClick={handleRenameDocument}
+                  disabled={isRenamingTitle || !newTitle.trim()}
+                  className="glass-button p-2 text-green-600 hover:bg-green-500/10 disabled:opacity-50"
+                >
+                  <Check className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={() => {
+                    setIsEditingTitle(false);
+                    setNewTitle(document.title);
+                  }}
+                  disabled={isRenamingTitle}
+                  className="glass-button p-2 text-foreground/60 hover:bg-white/5 disabled:opacity-50"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 mb-3">
+                <h1 className="text-3xl font-bold">{document.title}</h1>
+                <button
+                  onClick={() => setIsEditingTitle(true)}
+                  className="glass-button p-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Rename document"
+                >
+                  <Edit2 className="w-4 h-4" />
+                </button>
+              </div>
+            )}
             <div className="flex flex-wrap gap-4 text-sm text-foreground/60">
               <span className="uppercase font-medium">{document.fileType}</span>
               <span>•</span>
