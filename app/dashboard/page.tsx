@@ -6,6 +6,7 @@ import { eq, desc } from 'drizzle-orm';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { UploadButton } from '@/components/dashboard/upload-button';
 import { DocumentsSection } from '@/components/dashboard/documents-section';
+import { RecentlyViewed } from '@/components/dashboard/recently-viewed';
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -46,6 +47,9 @@ export default async function DashboardPage() {
               Upload a document to get started with AI-powered study materials.
             </p>
           </div>
+
+          {/* Recently Viewed Section */}
+          {userDocuments.length > 0 && <RecentlyViewed />}
 
           {/* Upload Section */}
           <div className="glass-card p-8">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { FileText, Sparkles, Brain, Target, Trophy, Download, ArrowLeft, RefreshCw, Edit2, Check, X, FileDown } from 'lucide-react';
 import Link from 'next/link';
 import { formatDate, formatFileSize } from '@/lib/utils';
@@ -41,6 +41,21 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
     { id: 'takeaways' as TabType, label: 'Takeaways', icon: Target, available: !!content.takeaways },
     { id: 'quiz' as TabType, label: 'Quiz', icon: Trophy, available: !!content.quiz },
   ];
+
+  // Track document view
+  useEffect(() => {
+    const trackView = async () => {
+      try {
+        await fetch(`/api/documents/${document.id}/view`, {
+          method: 'POST',
+        });
+      } catch (error) {
+        console.error('Failed to track view:', error);
+      }
+    };
+
+    trackView();
+  }, [document.id]);
 
   const handleRenameDocument = async () => {
     if (!newTitle.trim()) {
