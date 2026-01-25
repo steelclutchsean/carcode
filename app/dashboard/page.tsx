@@ -5,7 +5,7 @@ import { documents } from '@/lib/db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { UploadButton } from '@/components/dashboard/upload-button';
-import { DocumentGrid } from '@/components/dashboard/document-grid';
+import { DocumentsSection } from '@/components/dashboard/documents-section';
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -49,7 +49,7 @@ export default async function DashboardPage() {
               <UploadButton />
             </div>
 
-            {userDocuments.length === 0 ? (
+{userDocuments.length === 0 ? (
               <div className="text-center py-16">
                 <div className="w-20 h-20 rounded-full bg-glass-100 flex items-center justify-center mx-auto mb-4">
                   <svg
@@ -73,7 +73,7 @@ export default async function DashboardPage() {
                 <UploadButton variant="large" />
               </div>
             ) : (
-              <DocumentGrid documents={userDocuments} />
+              <DocumentsSection documents={userDocuments} />
             )}
           </div>
         </div>

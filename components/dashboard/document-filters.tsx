@@ -1,0 +1,127 @@
+'use client';
+
+import { Search, Filter, X } from 'lucide-react';
+import { useState } from 'react';
+
+export type SortOption = 'date-desc' | 'date-asc' | 'title-asc' | 'title-desc';
+export type FileTypeFilter = 'all' | 'pdf' | 'epub' | 'docx' | 'txt';
+
+interface DocumentFiltersProps {
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+  fileTypeFilter: FileTypeFilter;
+  onFileTypeChange: (type: FileTypeFilter) => void;
+  sortBy: SortOption;
+  onSortChange: (sort: SortOption) => void;
+  totalCount: number;
+  filteredCount: number;
+}
+
+export function DocumentFilters({
+  searchQuery,
+  onSearchChange,
+  fileTypeFilter,
+  onFileTypeChange,
+  sortBy,
+  onSortChange,
+  totalCount,
+  filteredCount,
+}: DocumentFiltersProps) {
+  const [showFilters, setShowFilters] = useState(false);
+
+  return (
+    <div className="space-y-4">
+      {/* Search Bar */}
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground/40" />
+          <input
+            type="text"
+            placeholder="Search documents..."
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="w-full pl-12 pr-12 py-3 glass-card border-0 focus:ring-2 focus:ring-primary/50 transition-all"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => onSearchChange('')}
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-foreground/40 hover:text-foreground transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+
+        <button
+          onClick={() => setShowFilters(!showFilters)}
+          className={`glass-button px-4 py-3 flex items-center gap-2 ${
+            showFilters ? 'bg-primary/10 text-primary' : ''
+          }`}
+        >
+          <Filter className="w-5 h-5" />
+          Filters
+        </button>
+      </div>
+
+      {/* Filter Panel */}
+      {showFilters && (
+        <div className="glass-card p-6 space-y-6 animate-fade-in">
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* File Type Filter */}
+            <div>
+              <label className="block text-sm font-semibold mb-3">File Type</label>
+              <div className="flex flex-wrap gap-2">
+                {(['all', 'pdf', 'epub', 'docx', 'txt'] as FileTypeFilter[]).map((type) => (
+                  <button
+                    key={type}
+                    onClick={() => onFileTypeChange(type)}
+                    className={`px-4 py-2 rounded-lg font-medium transition-all ${
+                      fileTypeFilter === type
+                        ? 'bg-gradient-to-r from-primary to-glass-400 text-white'
+                        : 'glass-button text-foreground/70 hover:text-foreground'
+                    }`}
+                  >
+                    {type === 'all' ? 'All Files' : type.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Sort Options */}
+            <div>
+              <label className="block text-sm font-semibold mb-3">Sort By</label>
+              <select
+                value={sortBy}
+                onChange={(e) => onSortChange(e.target.value as SortOption)}
+                className="w-full px-4 py-2 glass-card border-0 focus:ring-2 focus:ring-primary/50 transition-all"
+              >
+                <option value="date-desc">Newest First</option>
+                <option value="date-asc">Oldest First</option>
+                <option value="title-asc">Title (A-Z)</option>
+                <option value="title-desc">Title (Z-A)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Results Count */}
+          <div className="pt-4 border-t border-white/10">
+            <p className="text-sm text-foreground/60">
+              Showing {filteredCount} of {totalCount} document{totalCount !== 1 ? 's' : ''}
+              {(searchQuery || fileTypeFilter !== 'all') && (
+                <button
+                  onClick={() => {
+                    onSearchChange('');
+                    onFileTypeChange('all');
+                  }}
+                  className="ml-2 text-primary hover:underline"
+                >
+                  Clear filters
+                </button>
+              )}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
