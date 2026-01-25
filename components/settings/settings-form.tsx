@@ -15,7 +15,15 @@ const contentTypeOptions = [
   { value: 'insights', label: 'Key Insights', description: 'Important takeaways and analysis' },
   { value: 'takeaways', label: 'Action Items', description: 'Practical steps and applications' },
   { value: 'quiz', label: 'Quiz Questions', description: 'Test your knowledge' },
+  { value: 'bookclub', label: 'Book Club', description: 'Discussion points, theories, and character analysis' },
 ];
+
+const presets = {
+  study: ['summary', 'insights', 'takeaways', 'quiz'],
+  bookclub: ['summary', 'bookclub'],
+  research: ['summary', 'insights', 'takeaways'],
+  quick: ['summary'],
+};
 
 export function SettingsForm({ user }: SettingsFormProps) {
   const router = useRouter();
@@ -40,6 +48,15 @@ export function SettingsForm({ user }: SettingsFormProps) {
         ? prev.filter((t) => t !== type)
         : [...prev, type]
     );
+  };
+
+  const applyPreset = (presetName: keyof typeof presets) => {
+    setDefaultContentTypes(presets[presetName]);
+    toast({
+      variant: 'success',
+      title: 'Preset applied',
+      description: `${presetName.charAt(0).toUpperCase() + presetName.slice(1)} preset has been applied.`,
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -131,6 +148,44 @@ export function SettingsForm({ user }: SettingsFormProps) {
         <p className="text-foreground/60 text-sm mb-6">
           Choose which content types to generate by default
         </p>
+
+        {/* Quick Presets */}
+        <div className="mb-6">
+          <label className="block text-sm font-semibold mb-3">Quick Presets</label>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <button
+              type="button"
+              onClick={() => applyPreset('study')}
+              className="glass-button text-sm py-3 hover:bg-primary/10"
+            >
+              📚 Study Mode
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPreset('bookclub')}
+              className="glass-button text-sm py-3 hover:bg-primary/10"
+            >
+              📖 Book Club
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPreset('research')}
+              className="glass-button text-sm py-3 hover:bg-primary/10"
+            >
+              🔬 Research
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPreset('quick')}
+              className="glass-button text-sm py-3 hover:bg-primary/10"
+            >
+              ⚡ Quick Read
+            </button>
+          </div>
+          <p className="text-xs text-foreground/50 mt-2">
+            Click a preset to quickly configure content types
+          </p>
+        </div>
 
         <div className="space-y-4">
           {contentTypeOptions.map((option) => (
