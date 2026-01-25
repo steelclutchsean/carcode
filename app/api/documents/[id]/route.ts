@@ -64,11 +64,7 @@ export async function PATCH(
 
     const documentId = params.id;
     const body = await request.json();
-    const { title } = body;
-
-    if (!title || title.trim().length === 0) {
-      return NextResponse.json({ error: 'Title is required' }, { status: 400 });
-    }
+    const { title, visibility, author, bookTitle } = body;
 
     // Find document and verify ownership
     const document = await db.query.documents.findFirst({
@@ -79,10 +75,27 @@ export async function PATCH(
       return NextResponse.json({ error: 'Document not found' }, { status: 404 });
     }
 
-    // Update document title
+    // Build update object
+    const updateData: any = {};
+    if (title !== undefined) {
+      if (title.trim().length === 0) {
+        return NextResponse.json({ error: 'Title cannot be empty' }, { status: 400 });
+      }
+      updateData.title = title.trim();
+    }
+    if (visibility !== undefined) {
+      if (!['private', 'public', 'followers'].includes(visibility)) {
+        return NextResponse.json({ error: 'Invalid visibility value' }, { status: 400 });
+      }
+      updateData.visibility = visibility;
+    }
+    if (author !== undefined) updateData.author = author.trim();
+    if (bookTitle !== undefined) updateData.bookTitle = bookTitle.trim();
+
+    // Update document
     const [updated] = await db
       .update(documents)
-      .set({ title: title.trim() })
+      .set(updateData)
       .where(eq(documents.id, documentId))
       .returning();
 
