@@ -6,7 +6,7 @@ import { relations } from 'drizzle-orm';
 // ============================================================================
 
 export const fileTypeEnum = pgEnum('file_type', ['pdf', 'epub', 'docx', 'txt']);
-export const contentTypeEnum = pgEnum('content_type', ['summary', 'insights', 'takeaways', 'quiz']);
+export const contentTypeEnum = pgEnum('content_type', ['summary', 'insights', 'takeaways', 'quiz', 'bookclub']);
 
 // ============================================================================
 // NEXTAUTH TABLES
