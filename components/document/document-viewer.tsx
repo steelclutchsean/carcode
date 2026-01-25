@@ -1,0 +1,229 @@
+'use client';
+
+import { useState } from 'react';
+import { FileText, Sparkles, Brain, Target, Trophy, Download, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { formatDate, formatFileSize } from '@/lib/utils';
+import ReactMarkdown from 'react-markdown';
+import type { Document, GeneratedContent } from '@/lib/db/schema';
+import { QuizView } from './quiz-view';
+
+interface DocumentViewerProps {
+  document: Document;
+  content: {
+    summary?: GeneratedContent;
+    insights?: GeneratedContent;
+    takeaways?: GeneratedContent;
+    quiz?: GeneratedContent;
+  };
+  userId: string;
+}
+
+type TabType = 'summary' | 'insights' | 'takeaways' | 'quiz';
+
+export function DocumentViewer({ document, content, userId }: DocumentViewerProps) {
+  // Find first available tab
+  const availableTabs = Object.keys(content).filter((key) => content[key as TabType]);
+  const [activeTab, setActiveTab] = useState<TabType>((availableTabs[0] as TabType) || 'summary');
+
+  const tabs = [
+    { id: 'summary' as TabType, label: 'Summary', icon: Sparkles, available: !!content.summary },
+    { id: 'insights' as TabType, label: 'Insights', icon: Brain, available: !!content.insights },
+    { id: 'takeaways' as TabType, label: 'Takeaways', icon: Target, available: !!content.takeaways },
+    { id: 'quiz' as TabType, label: 'Quiz', icon: Trophy, available: !!content.quiz },
+  ];
+
+  const downloadContent = (type: TabType) => {
+    const contentData = content[type];
+    if (!contentData) return;
+
+    let text = '';
+    if (type === 'summary') {
+      text = (contentData.content as any).content;
+    } else if (type === 'insights') {
+      const insights = (contentData.content as any).insights;
+      text = insights
+        .map((i: any, idx: number) => `${idx + 1}. ${i.title}\n${i.description}\n\nSignificance: ${i.significance}\n`)
+        .join('\n');
+    } else if (type === 'takeaways') {
+      const takeaways = (contentData.content as any).takeaways;
+      text = takeaways.map((t: string, idx: number) => `${idx + 1}. ${t}`).join('\n');
+    } else if (type === 'quiz') {
+      const questions = (contentData.content as any).questions;
+      text = questions
+        .map((q: any, idx: number) => {
+          let str = `${idx + 1}. ${q.question}\n`;
+          if (q.options) {
+            str += q.options.join('\n') + '\n';
+          }
+          str += `Answer: ${q.correctAnswer}\n${q.explanation}\n`;
+          return str;
+        })
+        .join('\n');
+    }
+
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${document.title}-${type}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Back button and document info */}
+      <div className="flex items-center justify-between">
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-2 text-foreground/60 hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          Back to Dashboard
+        </Link>
+      </div>
+
+      <div className="glass-card p-8">
+        <div className="flex items-start gap-6">
+          <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-primary/20 to-glass-400/20 flex items-center justify-center flex-shrink-0">
+            <FileText className="w-8 h-8 text-primary" />
+          </div>
+          <div className="flex-1">
+            <h1 className="text-3xl font-bold mb-3">{document.title}</h1>
+            <div className="flex flex-wrap gap-4 text-sm text-foreground/60">
+              <span className="uppercase font-medium">{document.fileType}</span>
+              <span>•</span>
+              <span>{formatFileSize(document.fileSize)}</span>
+              {document.pageCount && (
+                <>
+                  <span>•</span>
+                  <span>{document.pageCount} pages</span>
+                </>
+              )}
+              <span>•</span>
+              <span>Uploaded {formatDate(document.uploadedAt)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="glass-card">
+        <div className="border-b border-white/10 px-6">
+          <div className="flex gap-2 overflow-x-auto">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => tab.available && setActiveTab(tab.id)}
+                disabled={!tab.available}
+                className={`flex items-center gap-2 px-6 py-4 border-b-2 transition-all ${
+                  activeTab === tab.id
+                    ? 'border-primary text-primary font-semibold'
+                    : tab.available
+                    ? 'border-transparent text-foreground/60 hover:text-foreground'
+                    : 'border-transparent text-foreground/30 cursor-not-allowed'
+                }`}
+              >
+                <tab.icon className="w-5 h-5" />
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-8">
+          {/* Summary Tab */}
+          {activeTab === 'summary' && content.summary && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold">Document Summary</h2>
+                <button
+                  onClick={() => downloadContent('summary')}
+                  className="glass-button text-sm"
+                >
+                  <Download className="w-4 h-4 inline mr-2" />
+                  Download
+                </button>
+              </div>
+              <div className="markdown-content">
+                <ReactMarkdown>{(content.summary.content as any).content}</ReactMarkdown>
+              </div>
+            </div>
+          )}
+
+          {/* Insights Tab */}
+          {activeTab === 'insights' && content.insights && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold">Key Insights</h2>
+                <button
+                  onClick={() => downloadContent('insights')}
+                  className="glass-button text-sm"
+                >
+                  <Download className="w-4 h-4 inline mr-2" />
+                  Download
+                </button>
+              </div>
+              <div className="space-y-4">
+                {((content.insights.content as any).insights as Array<any>).map((insight, idx) => (
+                  <div key={idx} className="glass-card p-6 space-y-3">
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-glass-400 text-white font-bold flex items-center justify-center flex-shrink-0">
+                        {idx + 1}
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="text-xl font-bold mb-2">{insight.title}</h3>
+                        <p className="text-foreground/80 mb-3">{insight.description}</p>
+                        <div className="bg-glass-100/50 border border-glass-200 rounded-lg p-3">
+                          <p className="text-sm">
+                            <span className="font-semibold">Why it matters:</span> {insight.significance}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Takeaways Tab */}
+          {activeTab === 'takeaways' && content.takeaways && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold">Main Takeaways</h2>
+                <button
+                  onClick={() => downloadContent('takeaways')}
+                  className="glass-button text-sm"
+                >
+                  <Download className="w-4 h-4 inline mr-2" />
+                  Download
+                </button>
+              </div>
+              <div className="space-y-3">
+                {((content.takeaways.content as any).takeaways as string[]).map((takeaway, idx) => (
+                  <div key={idx} className="glass-card p-5 flex items-start gap-4">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-glass-400 text-white font-bold flex items-center justify-center flex-shrink-0 text-sm">
+                      {idx + 1}
+                    </div>
+                    <p className="flex-1 text-foreground/90 pt-1">{takeaway}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Quiz Tab */}
+          {activeTab === 'quiz' && content.quiz && (
+            <QuizView
+              questions={(content.quiz.content as any).questions}
+              userId={userId}
+              contentId={content.quiz.id}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
