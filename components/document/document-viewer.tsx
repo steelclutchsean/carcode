@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Sparkles, Brain, Target, Trophy, Download, ArrowLeft, RefreshCw, Edit2, Check, X } from 'lucide-react';
+import { FileText, Sparkles, Brain, Target, Trophy, Download, ArrowLeft, RefreshCw, Edit2, Check, X, FileDown } from 'lucide-react';
 import Link from 'next/link';
 import { formatDate, formatFileSize } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
@@ -9,6 +9,7 @@ import type { Document, GeneratedContent } from '@/lib/db/schema';
 import { QuizView } from './quiz-view';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { exportSummaryToPDF, exportInsightsToPDF, exportTakeawaysToPDF, exportQuizToPDF } from '@/lib/utils/pdf-export';
 
 interface DocumentViewerProps {
   document: Document;
@@ -111,6 +112,36 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
       });
     } finally {
       setRegeneratingType(null);
+    }
+  };
+
+  const exportToPDF = (type: TabType) => {
+    const contentData = content[type];
+    if (!contentData) return;
+
+    try {
+      if (type === 'summary') {
+        exportSummaryToPDF(document.title, (contentData.content as any).content);
+      } else if (type === 'insights') {
+        exportInsightsToPDF(document.title, (contentData.content as any).insights);
+      } else if (type === 'takeaways') {
+        exportTakeawaysToPDF(document.title, (contentData.content as any).takeaways);
+      } else if (type === 'quiz') {
+        exportQuizToPDF(document.title, (contentData.content as any).questions);
+      }
+
+      toast({
+        variant: 'success',
+        title: 'PDF exported',
+        description: 'Your PDF has been downloaded successfully.',
+      });
+    } catch (error) {
+      console.error('PDF export error:', error);
+      toast({
+        variant: 'error',
+        title: 'Export failed',
+        description: 'Could not export to PDF. Please try again.',
+      });
     }
   };
 
@@ -275,11 +306,20 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
                     {regeneratingType === 'summary' ? 'Regenerating...' : 'Regenerate'}
                   </button>
                   <button
+                    onClick={() => exportToPDF('summary')}
+                    className="glass-button text-sm bg-primary/10 text-primary"
+                    title="Export as PDF"
+                  >
+                    <FileDown className="w-4 h-4 inline mr-2" />
+                    Export PDF
+                  </button>
+                  <button
                     onClick={() => downloadContent('summary')}
                     className="glass-button text-sm"
+                    title="Download as TXT"
                   >
                     <Download className="w-4 h-4 inline mr-2" />
-                    Download
+                    TXT
                   </button>
                 </div>
               </div>
@@ -304,11 +344,20 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
                     {regeneratingType === 'insights' ? 'Regenerating...' : 'Regenerate'}
                   </button>
                   <button
+                    onClick={() => exportToPDF('insights')}
+                    className="glass-button text-sm bg-primary/10 text-primary"
+                    title="Export as PDF"
+                  >
+                    <FileDown className="w-4 h-4 inline mr-2" />
+                    Export PDF
+                  </button>
+                  <button
                     onClick={() => downloadContent('insights')}
                     className="glass-button text-sm"
+                    title="Download as TXT"
                   >
                     <Download className="w-4 h-4 inline mr-2" />
-                    Download
+                    TXT
                   </button>
                 </div>
               </div>
@@ -350,11 +399,20 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
                     {regeneratingType === 'takeaways' ? 'Regenerating...' : 'Regenerate'}
                   </button>
                   <button
+                    onClick={() => exportToPDF('takeaways')}
+                    className="glass-button text-sm bg-primary/10 text-primary"
+                    title="Export as PDF"
+                  >
+                    <FileDown className="w-4 h-4 inline mr-2" />
+                    Export PDF
+                  </button>
+                  <button
                     onClick={() => downloadContent('takeaways')}
                     className="glass-button text-sm"
+                    title="Download as TXT"
                   >
                     <Download className="w-4 h-4 inline mr-2" />
-                    Download
+                    TXT
                   </button>
                 </div>
               </div>
@@ -376,14 +434,32 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-2xl font-bold">Quiz</h2>
-                <button
-                  onClick={() => regenerateContent('quiz')}
-                  disabled={regeneratingType !== null}
-                  className="glass-button text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <RefreshCw className={`w-4 h-4 inline mr-2 ${regeneratingType === 'quiz' ? 'animate-spin' : ''}`} />
-                  {regeneratingType === 'quiz' ? 'Regenerating...' : 'Regenerate Quiz'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => regenerateContent('quiz')}
+                    disabled={regeneratingType !== null}
+                    className="glass-button text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <RefreshCw className={`w-4 h-4 inline mr-2 ${regeneratingType === 'quiz' ? 'animate-spin' : ''}`} />
+                    {regeneratingType === 'quiz' ? 'Regenerating...' : 'Regenerate'}
+                  </button>
+                  <button
+                    onClick={() => exportToPDF('quiz')}
+                    className="glass-button text-sm bg-primary/10 text-primary"
+                    title="Export as PDF"
+                  >
+                    <FileDown className="w-4 h-4 inline mr-2" />
+                    Export PDF
+                  </button>
+                  <button
+                    onClick={() => downloadContent('quiz')}
+                    className="glass-button text-sm"
+                    title="Download as TXT"
+                  >
+                    <Download className="w-4 h-4 inline mr-2" />
+                    TXT
+                  </button>
+                </div>
               </div>
               <QuizView
                 questions={(content.quiz.content as any).questions}
