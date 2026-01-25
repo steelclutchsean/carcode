@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, LogOut, Settings } from 'lucide-react';
+import { BookOpen, LogOut, Settings, Compass, Users } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
@@ -22,6 +22,23 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
             <BookOpen className="w-6 h-6 text-primary" />
             <span className="font-bold text-xl gradient-text">StudyStream</span>
           </Link>
+
+          <nav className="hidden md:flex items-center gap-2">
+            <Link
+              href="/feed"
+              className="glass-button px-4 py-2 flex items-center gap-2 text-sm font-medium hover:bg-primary/10 hover:text-primary transition-colors"
+            >
+              <Users className="w-4 h-4" />
+              Feed
+            </Link>
+            <Link
+              href="/discover"
+              className="glass-button px-4 py-2 flex items-center gap-2 text-sm font-medium hover:bg-primary/10 hover:text-primary transition-colors"
+            >
+              <Compass className="w-4 h-4" />
+              Discover
+            </Link>
+          </nav>
 
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-3">
