@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, LogOut } from 'lucide-react';
+import { BookOpen, LogOut, Settings } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
@@ -39,6 +39,14 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
                 <div className="text-foreground/50 text-xs">{user.email}</div>
               </div>
             </div>
+
+            <Link
+              href="/settings"
+              className="glass-button p-2 text-foreground/60 hover:text-foreground"
+              title="Settings"
+            >
+              <Settings className="w-5 h-5" />
+            </Link>
 
             <button
               onClick={() => signOut({ callbackUrl: '/' })}
