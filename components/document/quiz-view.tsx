@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { Download, Check, X, RotateCcw, Trophy } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Download, Check, X, RotateCcw, Trophy, TrendingUp } from 'lucide-react';
 
 interface QuizQuestion {
   question: string;
@@ -17,16 +17,45 @@ interface QuizViewProps {
   contentId: string;
 }
 
+interface AttemptStats {
+  bestScore: number;
+  averageScore: number;
+  totalAttempts: number;
+}
+
 export function QuizView({ questions, userId, contentId }: QuizViewProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [userAnswers, setUserAnswers] = useState<Record<number, string>>({});
   const [showResults, setShowResults] = useState(false);
   const [quizStarted, setQuizStarted] = useState(false);
+  const [attemptStats, setAttemptStats] = useState<AttemptStats | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const currentQuestion = questions[currentQuestionIndex];
   const totalQuestions = questions.length;
   const isLastQuestion = currentQuestionIndex === totalQuestions - 1;
   const hasAnswered = userAnswers[currentQuestionIndex] !== undefined;
+
+  // Fetch previous attempts on mount
+  useEffect(() => {
+    const fetchAttempts = async () => {
+      try {
+        const response = await fetch(`/api/quiz/attempt?contentId=${contentId}`);
+        if (response.ok) {
+          const data = await response.json();
+          setAttemptStats({
+            bestScore: data.bestScore,
+            averageScore: data.averageScore,
+            totalAttempts: data.totalAttempts,
+          });
+        }
+      } catch (error) {
+        console.error('Failed to fetch quiz attempts:', error);
+      }
+    };
+
+    fetchAttempts();
+  }, [contentId]);
 
   const selectAnswer = (answer: string) => {
     setUserAnswers((prev) => ({
@@ -49,8 +78,47 @@ export function QuizView({ questions, userId, contentId }: QuizViewProps) {
     }
   };
 
-  const submitQuiz = () => {
-    setShowResults(true);
+  const submitQuiz = async () => {
+    setIsSaving(true);
+    const score = calculateScore();
+
+    try {
+      // Save quiz attempt to database
+      const response = await fetch('/api/quiz/attempt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contentId,
+          score: score.correct,
+          totalQuestions: score.total,
+          answers: userAnswers,
+        }),
+      });
+
+      if (response.ok) {
+        // Update stats
+        setAttemptStats((prev) => {
+          const newTotalAttempts = (prev?.totalAttempts || 0) + 1;
+          const newBestScore = Math.max(prev?.bestScore || 0, score.correct);
+          const newAverageScore = prev
+            ? Math.round(
+                ((prev.averageScore * prev.totalAttempts + score.correct) / newTotalAttempts)
+              )
+            : score.correct;
+
+          return {
+            bestScore: newBestScore,
+            averageScore: newAverageScore,
+            totalAttempts: newTotalAttempts,
+          };
+        });
+      }
+    } catch (error) {
+      console.error('Failed to save quiz attempt:', error);
+    } finally {
+      setIsSaving(false);
+      setShowResults(true);
+    }
   };
 
   const restartQuiz = () => {
@@ -116,11 +184,33 @@ export function QuizView({ questions, userId, contentId }: QuizViewProps) {
               {totalQuestions} questions • Multiple choice and True/False
             </p>
           </div>
+
+          {attemptStats && attemptStats.totalAttempts > 0 && (
+            <div className="grid grid-cols-3 gap-4 max-w-lg mx-auto">
+              <div className="glass-card p-4">
+                <div className="text-2xl font-bold gradient-text">{attemptStats.totalAttempts}</div>
+                <div className="text-sm text-foreground/60">Attempts</div>
+              </div>
+              <div className="glass-card p-4">
+                <div className="text-2xl font-bold gradient-text">
+                  {Math.round((attemptStats.bestScore / totalQuestions) * 100)}%
+                </div>
+                <div className="text-sm text-foreground/60">Best Score</div>
+              </div>
+              <div className="glass-card p-4">
+                <div className="text-2xl font-bold gradient-text">
+                  {Math.round((attemptStats.averageScore / totalQuestions) * 100)}%
+                </div>
+                <div className="text-sm text-foreground/60">Average</div>
+              </div>
+            </div>
+          )}
+
           <button
             onClick={() => setQuizStarted(true)}
             className="glass-button bg-gradient-to-r from-primary to-glass-400 text-white font-semibold px-8 py-4 text-lg"
           >
-            Start Quiz
+            {attemptStats && attemptStats.totalAttempts > 0 ? 'Try Again' : 'Start Quiz'}
           </button>
         </div>
       </div>
@@ -143,7 +233,42 @@ export function QuizView({ questions, userId, contentId }: QuizViewProps) {
             <p className="text-foreground/60 text-lg">
               You got {score.correct} out of {score.total} questions correct
             </p>
+
+            {attemptStats && attemptStats.totalAttempts > 0 && (
+              <div className="mt-6 inline-flex items-center gap-2 glass-card px-4 py-2">
+                <TrendingUp className="w-4 h-4 text-primary" />
+                <span className="text-sm text-foreground/70">
+                  {score.correct > attemptStats.bestScore
+                    ? '🎉 New personal best!'
+                    : score.correct === attemptStats.bestScore
+                    ? 'Matched your best score!'
+                    : `Best: ${Math.round((attemptStats.bestScore / totalQuestions) * 100)}%`}
+                </span>
+              </div>
+            )}
           </div>
+
+          {attemptStats && attemptStats.totalAttempts > 1 && (
+            <div className="grid grid-cols-3 gap-4 max-w-lg mx-auto">
+              <div className="glass-card p-4">
+                <div className="text-2xl font-bold gradient-text">{attemptStats.totalAttempts}</div>
+                <div className="text-sm text-foreground/60">Total Attempts</div>
+              </div>
+              <div className="glass-card p-4">
+                <div className="text-2xl font-bold gradient-text">
+                  {Math.round((attemptStats.bestScore / totalQuestions) * 100)}%
+                </div>
+                <div className="text-sm text-foreground/60">Best</div>
+              </div>
+              <div className="glass-card p-4">
+                <div className="text-2xl font-bold gradient-text">
+                  {Math.round((attemptStats.averageScore / totalQuestions) * 100)}%
+                </div>
+                <div className="text-sm text-foreground/60">Average</div>
+              </div>
+            </div>
+          )}
+
           <div className="flex gap-4 justify-center">
             <button
               onClick={restartQuiz}
