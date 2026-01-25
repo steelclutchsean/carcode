@@ -1,0 +1,171 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 100% 97%;
+    --foreground: 205 100% 21%;
+    --card: 0 0% 100%;
+    --card-foreground: 205 100% 21%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 205 100% 21%;
+    --primary: 199 89% 48%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 199 95% 74%;
+    --secondary-foreground: 205 100% 21%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 205 22% 46%;
+    --accent: 199 95% 74%;
+    --accent-foreground: 205 100% 21%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 199 89% 48% / 0.2;
+    --input: 199 89% 48% / 0.2;
+    --ring: 199 89% 48%;
+    --radius: 0.75rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-gradient-to-br from-glass-50 via-glass-100 to-glass-200 text-foreground min-h-screen;
+    font-feature-settings: 'rlig' 1, 'calt' 1;
+  }
+}
+
+@layer utilities {
+  /* Glassmorphism utilities */
+  .glass {
+    @apply bg-white/70 backdrop-blur-md border border-white/30 shadow-lg shadow-glass-500/10;
+  }
+
+  .glass-card {
+    @apply glass rounded-2xl;
+  }
+
+  .glass-button {
+    @apply glass rounded-xl px-6 py-3 transition-all duration-300 hover:shadow-xl hover:shadow-glass-500/20 hover:-translate-y-0.5 active:translate-y-0;
+  }
+
+  .glass-input {
+    @apply glass rounded-lg px-4 py-2 outline-none focus:ring-2 focus:ring-primary/50 transition-all;
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    @apply bg-gradient-to-r from-glass-600 to-glass-400 bg-clip-text text-transparent;
+  }
+
+  /* Shimmer effect for loading */
+  .shimmer {
+    @apply relative overflow-hidden;
+  }
+
+  .shimmer::after {
+    @apply absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent;
+    content: '';
+    animation: shimmer 2s infinite;
+  }
+
+  /* Custom scrollbar */
+  .custom-scrollbar::-webkit-scrollbar {
+    @apply w-2;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    @apply bg-glass-100/50 rounded-full;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-glass-400/50 rounded-full hover:bg-glass-500/50;
+  }
+}
+
+/* Animations */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Markdown content styling */
+.markdown-content {
+  @apply text-foreground/90 leading-relaxed;
+}
+
+.markdown-content h1 {
+  @apply text-3xl font-bold mt-8 mb-4 gradient-text;
+}
+
+.markdown-content h2 {
+  @apply text-2xl font-semibold mt-6 mb-3 text-glass-700;
+}
+
+.markdown-content h3 {
+  @apply text-xl font-semibold mt-4 mb-2 text-glass-600;
+}
+
+.markdown-content p {
+  @apply mb-4;
+}
+
+.markdown-content ul, .markdown-content ol {
+  @apply mb-4 ml-6 space-y-2;
+}
+
+.markdown-content li {
+  @apply pl-2;
+}
+
+.markdown-content code {
+  @apply bg-glass-100 px-2 py-1 rounded text-sm font-mono text-glass-700;
+}
+
+.markdown-content pre {
+  @apply glass-card p-4 overflow-x-auto mb-4;
+}
+
+.markdown-content pre code {
+  @apply bg-transparent p-0;
+}
+
+.markdown-content strong {
+  @apply font-semibold text-glass-800;
+}
+
+.markdown-content em {
+  @apply italic;
+}
+
+.markdown-content a {
+  @apply text-primary hover:underline;
+}
+
+.markdown-content blockquote {
+  @apply border-l-4 border-glass-400 pl-4 italic text-glass-700 my-4;
+}
+
+/* Quiz styling */
+.quiz-option {
+  @apply glass-card p-4 cursor-pointer transition-all hover:shadow-xl hover:scale-[1.02];
+}
+
+.quiz-option.selected {
+  @apply bg-glass-400/30 border-glass-500;
+}
+
+.quiz-option.correct {
+  @apply bg-green-400/30 border-green-500;
+}
+
+.quiz-option.incorrect {
+  @apply bg-red-400/30 border-red-500;
+}
