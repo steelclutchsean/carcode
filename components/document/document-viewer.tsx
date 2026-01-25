@@ -351,7 +351,15 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
                     title="Export as PDF"
                   >
                     <FileDown className="w-4 h-4 inline mr-2" />
-                    Export PDF
+                    PDF
+                  </button>
+                  <button
+                    onClick={() => exportToHTML('summary')}
+                    className="glass-button text-sm bg-green-500/10 text-green-600"
+                    title="Export as HTML"
+                  >
+                    <FileDown className="w-4 h-4 inline mr-2" />
+                    HTML
                   </button>
                   <button
                     onClick={() => downloadContent('summary')}
@@ -389,7 +397,15 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
                     title="Export as PDF"
                   >
                     <FileDown className="w-4 h-4 inline mr-2" />
-                    Export PDF
+                    PDF
+                  </button>
+                  <button
+                    onClick={() => exportToHTML('insights')}
+                    className="glass-button text-sm bg-green-500/10 text-green-600"
+                    title="Export as HTML"
+                  >
+                    <FileDown className="w-4 h-4 inline mr-2" />
+                    HTML
                   </button>
                   <button
                     onClick={() => downloadContent('insights')}
@@ -444,7 +460,15 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
                     title="Export as PDF"
                   >
                     <FileDown className="w-4 h-4 inline mr-2" />
-                    Export PDF
+                    PDF
+                  </button>
+                  <button
+                    onClick={() => exportToHTML('takeaways')}
+                    className="glass-button text-sm bg-green-500/10 text-green-600"
+                    title="Export as HTML"
+                  >
+                    <FileDown className="w-4 h-4 inline mr-2" />
+                    HTML
                   </button>
                   <button
                     onClick={() => downloadContent('takeaways')}
@@ -489,7 +513,15 @@ export function DocumentViewer({ document, content, userId }: DocumentViewerProp
                     title="Export as PDF"
                   >
                     <FileDown className="w-4 h-4 inline mr-2" />
-                    Export PDF
+                    PDF
+                  </button>
+                  <button
+                    onClick={() => exportToHTML('quiz')}
+                    className="glass-button text-sm bg-green-500/10 text-green-600"
+                    title="Export as HTML"
+                  >
+                    <FileDown className="w-4 h-4 inline mr-2" />
+                    HTML
                   </button>
                   <button
                     onClick={() => downloadContent('quiz')}
