@@ -14,6 +14,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   pages: {
     signIn: '/auth/signin',
   },
+  session: {
+    strategy: 'database',
+    maxAge: 7 * 24 * 60 * 60, // 7 days (in seconds)
+    updateAge: 24 * 60 * 60, // 24 hours - refresh session every 24 hours
+  },
   callbacks: {
     session({ session, user }) {
       if (session.user) {
