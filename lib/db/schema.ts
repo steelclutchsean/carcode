@@ -205,6 +205,23 @@ export const comments = pgTable('comments', {
   updatedAt: timestamp('updated_at', { mode: 'date' }).defaultNow().notNull(),
 });
 
+export const shareableLinks = pgTable('shareable_links', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  contentId: uuid('content_id')
+    .notNull()
+    .references(() => generatedContent.id, { onDelete: 'cascade' }),
+  slug: text('slug').notNull().unique(), // Short unique identifier for the URL
+  password: text('password'), // Hashed password for optional protection
+  expiresAt: timestamp('expires_at', { mode: 'date' }), // Optional expiration
+  viewCount: integer('view_count').default(0).notNull(),
+  isActive: integer('is_active').default(1).notNull(), // 1 for active, 0 for disabled
+  createdAt: timestamp('created_at', { mode: 'date' }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { mode: 'date' }).defaultNow().notNull(),
+});
+
 // ============================================================================
 // RELATIONS
 // ============================================================================
@@ -222,6 +239,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   contentVotes: many(contentVotes),
   achievements: many(achievements),
   comments: many(comments),
+  shareableLinks: many(shareableLinks),
 }));
 
 export const accountsRelations = relations(accounts, ({ one }) => ({
@@ -257,6 +275,7 @@ export const generatedContentRelations = relations(generatedContent, ({ one, man
   quizAttempts: many(quizAttempts),
   votes: many(contentVotes),
   comments: many(comments),
+  shareableLinks: many(shareableLinks),
 }));
 
 export const quizAttemptsRelations = relations(quizAttempts, ({ one }) => ({
@@ -353,6 +372,17 @@ export const commentsRelations = relations(comments, ({ one }) => ({
   }),
 }));
 
+export const shareableLinksRelations = relations(shareableLinks, ({ one }) => ({
+  user: one(users, {
+    fields: [shareableLinks.userId],
+    references: [users.id],
+  }),
+  content: one(generatedContent, {
+    fields: [shareableLinks.contentId],
+    references: [generatedContent.id],
+  }),
+}));
+
 // ============================================================================
 // TYPES
 // ============================================================================
@@ -392,3 +422,6 @@ export type NewAchievement = typeof achievements.$inferInsert;
 
 export type Comment = typeof comments.$inferSelect;
 export type NewComment = typeof comments.$inferInsert;
+
+export type ShareableLink = typeof shareableLinks.$inferSelect;
+export type NewShareableLink = typeof shareableLinks.$inferInsert;
