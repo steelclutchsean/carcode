@@ -8,6 +8,7 @@ import type { Document } from '@/lib/db/schema';
 import { toast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { DocumentTags } from '@/components/tags/document-tags';
+import { useBatchSelection } from '@/contexts/batch-selection-context';
 
 interface DocumentCardProps {
   document: Document;
@@ -24,6 +25,14 @@ export function DocumentCard({ document: doc, isFavorited: initialIsFavorited = 
   const [isFavoriteLoading, setIsFavoriteLoading] = useState(false);
   const [newTitle, setNewTitle] = useState(doc.title);
   const router = useRouter();
+  const { toggleDocument, isSelected } = useBatchSelection();
+  const selected = isSelected(doc.id);
+
+  const handleCheckboxClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleDocument(doc.id);
+  };
 
   const handleRename = async () => {
     if (!newTitle.trim()) {
@@ -139,7 +148,35 @@ export function DocumentCard({ document: doc, isFavorited: initialIsFavorited = 
   };
 
   return (
-    <div className="glass-card p-6 hover:shadow-2xl transition-all group relative">
+    <div className={`glass-card p-6 hover:shadow-2xl transition-all group relative ${
+      selected ? 'ring-2 ring-primary' : ''
+    }`}>
+      {/* Batch Selection Checkbox */}
+      <div
+        onClick={handleCheckboxClick}
+        className={`absolute top-4 left-4 w-6 h-6 rounded border-2 cursor-pointer transition-all flex items-center justify-center ${
+          selected
+            ? 'bg-primary border-primary opacity-100'
+            : 'border-white/30 opacity-0 group-hover:opacity-100 hover:border-primary'
+        }`}
+      >
+        {selected && (
+          <svg
+            className="w-4 h-4 text-white"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={3}
+              d="M5 13l4 4L19 7"
+            />
+          </svg>
+        )}
+      </div>
+
       {/* Favorite Button */}
       <button
         onClick={handleFavoriteToggle}

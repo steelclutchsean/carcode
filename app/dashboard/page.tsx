@@ -5,7 +5,7 @@ import { documents, favorites, documentTags } from '@/lib/db/schema';
 import { eq, desc, inArray } from 'drizzle-orm';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { UploadButton } from '@/components/dashboard/upload-button';
-import { DocumentsSection } from '@/components/dashboard/documents-section';
+import { DocumentsSectionWithBatch } from '@/components/dashboard/documents-section-with-batch';
 import { RecentlyViewed } from '@/components/dashboard/recently-viewed';
 import { DashboardWithShortcuts } from '@/components/dashboard/dashboard-with-shortcuts';
 
@@ -105,7 +105,7 @@ export default async function DashboardPage() {
                   <UploadButton variant="large" />
                 </div>
               ) : (
-                <DocumentsSection
+                <DocumentsSectionWithBatch
                   documents={userDocuments}
                   favoriteDocumentIds={favoriteDocumentIds}
                   documentTagsMap={documentTagsMap}
