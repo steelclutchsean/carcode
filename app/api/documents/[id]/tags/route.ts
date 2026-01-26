@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 // GET all tags for a document
 export async function GET(
   request: NextRequest,
-  { params }: { params: { documentId: string } }
+  { params }: { params: { id: string } }
 ) {
   try {
     const session = await auth();
@@ -18,7 +18,7 @@ export async function GET(
     // Verify document belongs to user
     const document = await db.query.documents.findFirst({
       where: and(
-        eq(documents.id, params.documentId),
+        eq(documents.id, params.id),
         eq(documents.userId, session.user.id)
       ),
     });
@@ -29,7 +29,7 @@ export async function GET(
 
     // Fetch tags for this document
     const docTags = await db.query.documentTags.findMany({
-      where: eq(documentTags.documentId, params.documentId),
+      where: eq(documentTags.documentId, params.id),
       with: {
         tag: true,
       },
@@ -50,7 +50,7 @@ export async function GET(
 // POST add a tag to a document
 export async function POST(
   request: NextRequest,
-  { params }: { params: { documentId: string } }
+  { params }: { params: { id: string } }
 ) {
   try {
     const session = await auth();
@@ -71,7 +71,7 @@ export async function POST(
     // Verify document belongs to user
     const document = await db.query.documents.findFirst({
       where: and(
-        eq(documents.id, params.documentId),
+        eq(documents.id, params.id),
         eq(documents.userId, session.user.id)
       ),
     });
@@ -92,7 +92,7 @@ export async function POST(
     // Check if association already exists
     const existing = await db.query.documentTags.findFirst({
       where: and(
-        eq(documentTags.documentId, params.documentId),
+        eq(documentTags.documentId, params.id),
         eq(documentTags.tagId, tagId)
       ),
     });
@@ -106,7 +106,7 @@ export async function POST(
 
     // Create association
     await db.insert(documentTags).values({
-      documentId: params.documentId,
+      documentId: params.id,
       tagId,
     });
 
@@ -123,7 +123,7 @@ export async function POST(
 // DELETE remove a tag from a document
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { documentId: string } }
+  { params }: { params: { id: string } }
 ) {
   try {
     const session = await auth();
@@ -144,7 +144,7 @@ export async function DELETE(
     // Verify document belongs to user
     const document = await db.query.documents.findFirst({
       where: and(
-        eq(documents.id, params.documentId),
+        eq(documents.id, params.id),
         eq(documents.userId, session.user.id)
       ),
     });
@@ -158,7 +158,7 @@ export async function DELETE(
       .delete(documentTags)
       .where(
         and(
-          eq(documentTags.documentId, params.documentId),
+          eq(documentTags.documentId, params.id),
           eq(documentTags.tagId, tagId)
         )
       );
