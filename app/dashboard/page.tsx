@@ -7,6 +7,7 @@ import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { UploadButton } from '@/components/dashboard/upload-button';
 import { DocumentsSection } from '@/components/dashboard/documents-section';
 import { RecentlyViewed } from '@/components/dashboard/recently-viewed';
+import { DashboardWithShortcuts } from '@/components/dashboard/dashboard-with-shortcuts';
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -49,69 +50,71 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen">
-      <DashboardHeader user={session.user} />
+    <DashboardWithShortcuts>
+      <div className="min-h-screen">
+        <DashboardHeader user={session.user} />
 
-      <main className="container mx-auto max-w-7xl px-4 py-8">
-        <div className="space-y-8">
-          {/* Welcome Section */}
-          <div className="glass-card p-8">
-            <h1 className="text-4xl font-bold mb-2">
-              Welcome back, <span className="gradient-text">{session.user.name}</span>
-            </h1>
-            <p className="text-foreground/60 text-lg">
-              Upload a document to get started with AI-powered study materials.
-            </p>
-          </div>
-
-          {/* Recently Viewed Section */}
-          {userDocuments.length > 0 && <RecentlyViewed />}
-
-          {/* Upload Section */}
-          <div className="glass-card p-8">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h2 className="text-2xl font-bold">Your Documents</h2>
-                <p className="text-foreground/60">
-                  {userDocuments.length} document{userDocuments.length !== 1 ? 's' : ''} uploaded
-                </p>
-              </div>
-              <UploadButton />
+        <main className="container mx-auto max-w-7xl px-4 py-8">
+          <div className="space-y-8">
+            {/* Welcome Section */}
+            <div className="glass-card p-8">
+              <h1 className="text-4xl font-bold mb-2">
+                Welcome back, <span className="gradient-text">{session.user.name}</span>
+              </h1>
+              <p className="text-foreground/60 text-lg">
+                Upload a document to get started with AI-powered study materials.
+              </p>
             </div>
 
-{userDocuments.length === 0 ? (
-              <div className="text-center py-16">
-                <div className="w-20 h-20 rounded-full bg-glass-100 flex items-center justify-center mx-auto mb-4">
-                  <svg
-                    className="w-10 h-10 text-glass-400"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                    />
-                  </svg>
+            {/* Recently Viewed Section */}
+            {userDocuments.length > 0 && <RecentlyViewed />}
+
+            {/* Upload Section */}
+            <div className="glass-card p-8">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h2 className="text-2xl font-bold">Your Documents</h2>
+                  <p className="text-foreground/60">
+                    {userDocuments.length} document{userDocuments.length !== 1 ? 's' : ''} uploaded
+                  </p>
                 </div>
-                <h3 className="text-xl font-semibold mb-2">No documents yet</h3>
-                <p className="text-foreground/60 mb-6">
-                  Upload your first PDF or ebook to get started
-                </p>
-                <UploadButton variant="large" />
+                <UploadButton />
               </div>
-            ) : (
-              <DocumentsSection
-                documents={userDocuments}
-                favoriteDocumentIds={favoriteDocumentIds}
-                documentTagsMap={documentTagsMap}
-              />
-            )}
+
+{userDocuments.length === 0 ? (
+                <div className="text-center py-16">
+                  <div className="w-20 h-20 rounded-full bg-glass-100 flex items-center justify-center mx-auto mb-4">
+                    <svg
+                      className="w-10 h-10 text-glass-400"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                      />
+                    </svg>
+                  </div>
+                  <h3 className="text-xl font-semibold mb-2">No documents yet</h3>
+                  <p className="text-foreground/60 mb-6">
+                    Upload your first PDF or ebook to get started
+                  </p>
+                  <UploadButton variant="large" />
+                </div>
+              ) : (
+                <DocumentsSection
+                  documents={userDocuments}
+                  favoriteDocumentIds={favoriteDocumentIds}
+                  documentTagsMap={documentTagsMap}
+                />
+              )}
+            </div>
           </div>
-        </div>
-      </main>
-    </div>
+        </main>
+      </div>
+    </DashboardWithShortcuts>
   );
 }
