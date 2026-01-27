@@ -12,6 +12,7 @@ interface UploadButtonProps {
 export function UploadButton({ variant = 'default' }: UploadButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [filePreview, setFilePreview] = useState<string | null>(null);
   const [selectedTypes, setSelectedTypes] = useState({
     summary: true,
     insights: true,
@@ -33,7 +34,20 @@ export function UploadButton({ variant = 'default' }: UploadButtonProps) {
     maxSize: 50 * 1024 * 1024, // 50MB
     onDrop: (acceptedFiles) => {
       if (acceptedFiles.length > 0) {
-        setFile(acceptedFiles[0]);
+        const file = acceptedFiles[0];
+        setFile(file);
+
+        // Generate preview for text files
+        if (file.type === 'text/plain') {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const text = e.target?.result as string;
+            setFilePreview(text.substring(0, 500)); // First 500 chars
+          };
+          reader.readAsText(file);
+        } else {
+          setFilePreview(null);
+        }
       }
     },
   });
@@ -142,22 +156,48 @@ export function UploadButton({ variant = 'default' }: UploadButtonProps) {
               </div>
             ) : (
               <div className="space-y-6">
-                {/* File Info */}
-                <div className="glass-card p-4 flex items-center gap-4">
-                  <FileText className="w-10 h-10 text-primary" />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate">{file.name}</p>
-                    <p className="text-sm text-foreground/50">
-                      {(file.size / 1024 / 1024).toFixed(2)} MB
-                    </p>
+                {/* File Preview */}
+                <div className="glass-card p-6">
+                  <div className="flex items-start gap-4 mb-4">
+                    <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center flex-shrink-0">
+                      <FileText className="w-8 h-8 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-lg truncate mb-1">{file.name}</p>
+                      <div className="flex items-center gap-4 text-sm text-foreground/60">
+                        <span className="uppercase font-medium">
+                          {file.type.split('/').pop()?.replace('application/', '')}
+                        </span>
+                        <span>•</span>
+                        <span>{(file.size / 1024 / 1024).toFixed(2)} MB</span>
+                        <span>•</span>
+                        <span>{new Date(file.lastModified).toLocaleDateString()}</span>
+                      </div>
+                    </div>
+                    {!isUploading && (
+                      <button
+                        onClick={() => {
+                          setFile(null);
+                          setFilePreview(null);
+                        }}
+                        className="glass-button p-2 hover:bg-red-500/10 hover:text-red-500 transition-colors"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    )}
                   </div>
-                  {!isUploading && (
-                    <button
-                      onClick={() => setFile(null)}
-                      className="text-foreground/50 hover:text-foreground"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
+
+                  {/* Text Preview */}
+                  {filePreview && (
+                    <div className="border-t border-white/10 pt-4 mt-4">
+                      <p className="text-sm font-medium mb-2 text-foreground/80">Preview:</p>
+                      <div className="bg-black/20 rounded-lg p-4 max-h-40 overflow-y-auto">
+                        <p className="text-sm text-foreground/70 whitespace-pre-wrap font-mono">
+                          {filePreview}
+                          {filePreview.length >= 500 && '...'}
+                        </p>
+                      </div>
+                    </div>
                   )}
                 </div>
 
