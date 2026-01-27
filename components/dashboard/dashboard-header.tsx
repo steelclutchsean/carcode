@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, LogOut, Settings, Compass, Users, Menu, X } from 'lucide-react';
+import { BookOpen, LogOut, Settings, Compass, Users, Menu, X, BarChart3 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
@@ -40,6 +40,13 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
             >
               <Compass className="w-4 h-4" />
               Discover
+            </Link>
+            <Link
+              href="/analytics"
+              className="glass-button px-4 py-2 flex items-center gap-2 text-sm font-medium hover:bg-primary/10 hover:text-primary transition-colors"
+            >
+              <BarChart3 className="w-4 h-4" />
+              Analytics
             </Link>
           </nav>
 
@@ -107,6 +114,14 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
             >
               <Compass className="w-5 h-5 text-primary" />
               <span className="font-medium">Discover</span>
+            </Link>
+            <Link
+              href="/analytics"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-lg transition-colors"
+            >
+              <BarChart3 className="w-5 h-5 text-primary" />
+              <span className="font-medium">Analytics</span>
             </Link>
             <Link
               href="/settings"
