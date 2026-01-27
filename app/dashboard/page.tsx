@@ -5,6 +5,7 @@ import { documents, favorites, documentTags } from '@/lib/db/schema';
 import { eq, desc, inArray } from 'drizzle-orm';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { UploadButton } from '@/components/dashboard/upload-button';
+import { BulkUploadButton } from '@/components/dashboard/bulk-upload-button';
 import { DocumentsSectionWithBatch } from '@/components/dashboard/documents-section-with-batch';
 import { RecentlyViewed } from '@/components/dashboard/recently-viewed';
 import { DashboardWithShortcuts } from '@/components/dashboard/dashboard-with-shortcuts';
@@ -78,7 +79,10 @@ export default async function DashboardPage() {
                     {userDocuments.length} document{userDocuments.length !== 1 ? 's' : ''} uploaded
                   </p>
                 </div>
-                <UploadButton />
+                <div className="flex items-center gap-2">
+                  <BulkUploadButton />
+                  <UploadButton />
+                </div>
               </div>
 
 {userDocuments.length === 0 ? (
